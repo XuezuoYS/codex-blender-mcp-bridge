@@ -1,0 +1,7 @@
+.agents/
+node_modules/
+__pycache__/
+*.pyc
+.codex-blender-*/
+
+dist/

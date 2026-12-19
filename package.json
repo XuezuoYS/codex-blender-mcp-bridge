@@ -1,0 +1,17 @@
+{
+  "name": "codex-blender-mcp-bridge",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/buildMarketplace.js",
+    "start": "node server.js",
+    "test": "node --test",
+    "settings": "node scripts/settings.js",
+    "setup:helpers": "node scripts/setupAnalysis.js",
+    "probe": "node diagnostics/probePreflight.js"
+  },
+  "devDependencies": {
+    "preact": "10.26.9"
+  }
+}
