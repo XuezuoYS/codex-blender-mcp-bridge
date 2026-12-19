@@ -116,3 +116,17 @@ test('a helper with missing dependencies fails with the install hint', async (t)
     /Missing Python packages.*node "C:\/plugin\/scripts\/setupAnalysis\.js"/,
   )
 })
+
+test('cancellation skips a pending launch and stops a running helper', async () => {
+  const skipped = await runProcess('missing-helper-command', [], { signal: AbortSignal.abort() })
+  assert.equal(skipped.aborted, true)
+  const controller = new AbortController()
+  const result = await runProcess(process.execPath, ['-e', 'console.log(process.pid); setTimeout(() => {}, 5000)'], {
+    signal: controller.signal,
+    onLine: () => controller.abort(),
+  })
+  assert.equal(result.aborted, true)
+  const pid = Number(result.stdout.trim())
+  assert.ok(pid > 0)
+  assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' })
+})

@@ -1,12 +1,13 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
-import { createRuntime } from '../lib/bridge.js'
-import { createPanelHandlers, scripts, pageHeader } from '../lib/settingsPage.js'
+import { createRuntime } from '../lib/runtime.js'
+import { scripts, pageHeader } from '../lib/settingsPage.js'
+import { createPanelHandlers } from '../lib/panelHandlers.js'
 import { SETTINGS_PATH } from '../lib/settingsRoutes.js'
 import { HELPER_ENV_PATH } from '../lib/helperEnvRoutes.js'
 
-const { settings, helpers } = createPanelHandlers(createRuntime())
+const { settings, helpers } = createPanelHandlers(createRuntime(), { http: true })
 const token = randomUUID()
 const html = pageHeader + scripts.map(src => '<script src="/'+src+'"></script>').join('')
 const server = createServer(async (req, res) => {

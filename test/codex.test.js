@@ -105,3 +105,31 @@ test('settings panel opens offline and protects saves from stale revisions and m
   assert.equal((await call('save', body))._meta.status, 409)
   assert.equal((await call('save', '{}'))._meta.status, 400)
 })
+
+test('cancelled queued writes never execute and leave the next request usable', async t => {
+  const home = await temporaryHome(t)
+  const session = createSession()
+  const abort = new AbortController()
+  const first = session.serialize(home, 9876, () => abort.abort())
+  const queued = session.serialize(home, 9876, () => assert.fail('cancelled write ran'), abort.signal)
+  await first
+  await assert.rejects(queued, { name: 'AbortError' })
+  assert.equal(await session.serialize(home, 9876, () => 7), 7)
+})
+
+test('concurrent first calls share one runtime and read the same settings', async t => {
+  const client = startClient({ ...process.env, CODEX_HOME: await temporaryHome(t) })
+  t.after(() => client.close())
+  await client.initialize()
+  const { _meta: { panelToken: token } } = await client.call('settings')
+  const [helpers, panel] = await Promise.all([
+    client.call('helpers'), client.call('settings_action', { token, operation: 'read' }),
+  ])
+  assert.equal(helpers.structuredContent.helpers.length, 23)
+  const body = JSON.stringify({
+    expectedRevision: JSON.parse(panel._meta.body).revision,
+    ops: [{ op: 'set', path: ['helper', 'enableMaintenanceHelpers'], value: true }],
+  })
+  assert.equal((await client.call('settings_action', { token, operation: 'save', body }))._meta.status, 200)
+  assert.equal((await client.call('helpers')).structuredContent.helpers.length, 26)
+})

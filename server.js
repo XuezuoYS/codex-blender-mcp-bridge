@@ -1,14 +1,24 @@
 import { createInterface } from 'node:readline'
 import manifest from './plugin.json' with { type: 'json' }
 import { createSettingsApp, settingsTools, resource, readPanel } from './lib/settingsApp.js'
-import { createBridge, createRuntime } from './lib/bridge.js'
+import { blenderTools } from './lib/toolCatalog.js'
 
-const runtime = createRuntime()
-const bridge = createBridge(runtime)
-const panelCall = createSettingsApp(runtime)
+// Share initialization across simultaneous first requests. Listing tools needs no runtime.
+let runtime, bridge
+const getRuntime = () => runtime ??= import('./lib/runtime.js').then(module => module.createRuntime())
+const panelCall = createSettingsApp(getRuntime)
+async function callBlender(name, args, signal) {
+  bridge ??= Promise.all([import('./lib/bridge.js'), getRuntime()])
+    .then(([module, shared]) => module.createBridge(shared))
+  const instance = await bridge
+  signal.throwIfAborted()
+  return instance.call(name, args, signal)
+}
+
+let closed = false
 const pending = new Map()
 const versions = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
-const send = message => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n')
+const send = message => !closed && process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n')
 
 async function respond({ id, method, params = {} }) {
   if (id === undefined) {
@@ -29,12 +39,12 @@ async function respond({ id, method, params = {} }) {
       if (params.uri !== resource.uri) return send({ id, error: { code: -32002, message: 'Unknown resource' } })
       try { return send({ id, result: { contents: [await readPanel()] } }) }
       catch (error) { return send({ id, error: { code: -32603, message: error.message } }) }
-    case 'tools/list': return send({ id, result: { tools: [...bridge.tools, ...settingsTools] } })
+    case 'tools/list': return send({ id, result: { tools: [...blenderTools, ...settingsTools] } })
     case 'tools/call': {
       const controller = new AbortController()
       pending.set(id, controller)
       try {
-        const call = settingsTools.some(tool => tool.name === params.name) ? panelCall : bridge.call
+        const call = settingsTools.some(tool => tool.name === params.name) ? panelCall : callBlender
         const result = await call(params.name, params.arguments ?? {}, controller.signal)
         send({ id, result })
       } catch (error) {
@@ -60,6 +70,7 @@ input.on('line', line => {
   void respond(request)
 })
 input.on('close', async () => {
+  closed = true
   for (const controller of pending.values()) controller.abort()
-  await bridge.close()
+  if (runtime) await (await runtime).helperEnv.dispose()
 })
