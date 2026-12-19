@@ -5,7 +5,9 @@
   "license": "MIT",
   "scripts": {
     "build": "node scripts/buildMarketplace.js",
+    "package:release": "node scripts/packageRelease.js",
     "start": "node server.js",
+    "check": "tsc -p jsconfig.json",
     "test": "node --test",
     "check:install": "node diagnostics/checkInstall.js",
     "settings": "node scripts/settings.js",
@@ -13,6 +15,8 @@
     "probe": "node diagnostics/probePreflight.js"
   },
   "devDependencies": {
-    "preact": "10.26.9"
+    "@types/node": "24.19.5",
+    "preact": "10.26.9",
+    "typescript": "5.9.3"
   }
 }

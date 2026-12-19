@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "module": "NodeNext",
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "server.js",
+    "lib/**/*.js",
+    "diagnostics/**/*.js",
+    "test/**/*.js",
+    "scripts/**/*.js",
+    "scripts/**/*.d.ts"
+  ]
+}

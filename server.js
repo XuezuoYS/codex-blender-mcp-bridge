@@ -20,6 +20,7 @@ const pending = new Map()
 const versions = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 const send = message => !closed && process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n')
 
+/** @param {{id?: string|number, method: string, params?: Record<string, any>}} request */
 async function respond({ id, method, params = {} }) {
   if (id === undefined) {
     if (method === 'notifications/cancelled') pending.get(params?.requestId)?.abort()

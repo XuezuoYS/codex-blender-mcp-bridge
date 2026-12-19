@@ -619,11 +619,11 @@ function IconGithub({ size = 13 }) {
 
 /** @param {any} group @returns {any} */
 function groupIcon(group) {
-  if (group.icon === 'link') return h(IconLink)
-  if (group.icon === 'camera') return h(IconCamera)
-  if (group.icon === 'shield') return h(IconShield)
-  if (group.icon === 'folder') return h(IconFolder)
-  return h(IconSpark)
+  if (group.icon === 'link') return h(IconLink, null)
+  if (group.icon === 'camera') return h(IconCamera, null)
+  if (group.icon === 'shield') return h(IconShield, null)
+  if (group.icon === 'folder') return h(IconFolder, null)
+  return h(IconSpark, null)
 }
 
 /** @param {any} value @returns {any} */
@@ -814,7 +814,7 @@ function NumberBox({ id, value, factor, min, max, unit, placeholder, disabled, o
       disabled,
       'aria-labelledby': labelledBy,
       onChange: (event) => {
-        const next = event.target.value
+        const next = event.currentTarget.value
         setText(next)
         const parsed = parseNumber(next)
         onChange(parsed === null ? null : Math.round(parsed * factor))
@@ -839,7 +839,7 @@ function TextBox({ id, value, placeholder, widthClass, dir, disabled, onChange, 
       spellCheck: false,
       disabled,
       'aria-labelledby': labelledBy,
-      onChange: (event) => onChange(event.target.value),
+      onChange: (event) => onChange(event.currentTarget.value),
     }),
   )
 }
@@ -971,7 +971,7 @@ function Unavailable({ t }) {
   return h(
     'div',
     { className: 'bb-fallback', role: 'status' },
-    h('span', { className: 'bb-fallbackIcon' }, h(IconInfo)),
+    h('span', { className: 'bb-fallbackIcon' }, h(IconInfo, null)),
     h(
       'div',
       { className: 'bb-fallbackCopy' },
@@ -987,7 +987,7 @@ function Fallback({ t, error }) {
   return h(
     'div',
     { className: 'bb-fallback', role: 'alert' },
-    h('span', { className: 'bb-fallbackIcon' }, h(IconAlert)),
+    h('span', { className: 'bb-fallbackIcon' }, h(IconAlert, null)),
     h(
       'div',
       { className: 'bb-fallbackCopy' },
@@ -1325,7 +1325,7 @@ function SettingsPanel({ t, locale }) {
   const form = React.useMemo(() => createRemoteSettingsForm(), [])
   const subscribe = React.useCallback((listener) => form.subscribe(listener), [form])
   const getSnapshot = React.useCallback(() => form.getSnapshot(), [form])
-  const snapshot = React.useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+  const snapshot = React.useSyncExternalStore(subscribe, getSnapshot)
   /** @type {[any, Function]} */
   const [draft, setDraft] = React.useState(null)
   /** @type {[number | null, Function]} */
@@ -1529,7 +1529,7 @@ function SettingsPanel({ t, locale }) {
       'aria-expanded': advancedOpen,
       onClick: () => setAdvancedOpen((open) => !open),
     },
-    h(IconChevron),
+    h(IconChevron, null),
     advancedOpen ? t('advancedHide') : t('advancedShow'),
   )
 
@@ -1554,7 +1554,7 @@ function SettingsPanel({ t, locale }) {
     h(
       'div',
       { className: 'bb-hero' },
-      h('span', { className: 'bb-mark', 'aria-hidden': true }, h(BrandMark)),
+      h('span', { className: 'bb-mark', 'aria-hidden': true }, h(BrandMark, null)),
       h(
         'div',
         { className: 'bb-titles' },
@@ -1583,7 +1583,7 @@ function SettingsPanel({ t, locale }) {
         h(
           'div',
           { key: fact.key, className: 'bb-fact' },
-          fact.icon === 'shield' ? h(IconShield) : fact.icon === 'camera' ? h(IconCamera) : h(IconClock),
+          fact.icon === 'shield' ? h(IconShield, null) : fact.icon === 'camera' ? h(IconCamera, null) : h(IconClock, null),
           h('span', null, fact.text),
         ),
       ),
@@ -1607,7 +1607,7 @@ function SettingsPanel({ t, locale }) {
         'div',
         { className: 'bb-actions' },
         stale
-          ? h('button', { type: 'button', className: 'bb-btn', onClick: discard }, h(IconReset), t('reload'))
+          ? h('button', { type: 'button', className: 'bb-btn', onClick: discard }, h(IconReset, null), t('reload'))
           : null,
         h('button', { type: 'button', className: 'bb-btn', disabled: disabled || changes.length === 0, onClick: discard }, t('discard')),
         h('button', { type: 'button', className: 'bb-btn', disabled: disabled || snapshot.base === undefined, onClick: restoreDefaults }, t('defaults')),

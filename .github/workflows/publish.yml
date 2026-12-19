@@ -1,0 +1,114 @@
+name: Publish Codex plugin
+
+on:
+  push:
+    branches: [release]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codex-publish-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.detect.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Match plugin version and release commit
+        id: detect
+        shell: bash
+        run: |
+          tag="$(node -p 'const {version} = require("./plugin.json"); if (!/^[0-9]+(\.[0-9]+){3}$/.test(version)) throw Error("Expected four-part version"); "v" + version')"
+          commit="$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}" || true)"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$commit" == "$GITHUB_SHA" ]]; then
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            echo "::notice::No matching $tag on $GITHUB_SHA. Skipping publication."
+          else
+            echo "::notice::Manual validation only. No release will be published."
+          fi
+
+  verify:
+    needs: detect
+    if: needs.detect.outputs.tag != '' || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
+      - run: node diagnostics/probePythonSyntax.js
+      - run: node diagnostics/probeGuardOffline.js
+      - run: npm run build
+      - name: Verify repository and ZIP installations in isolated Codex homes
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          npm install --global @openai/codex@0.179.0
+          codex --version
+          npm run check:install -- --offline
+          npm run package:release
+          npm run check:install -- --archive --offline
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Linux'
+        with:
+          name: codex-marketplace
+          path: dist/codex-blender-mcp-bridge-v*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [detect, verify]
+    if: github.event_name == 'push' && needs.detect.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: codex-marketplace
+          path: dist
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.detect.outputs.tag }}
+        run: |
+          test "$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")" = "$GITHUB_SHA"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists."
+            exit 0
+          fi
+          notes="$RUNNER_TEMP/release-notes.md"
+          git log -1 --format=%B "$GITHUB_SHA" | tail -n +2 | sed '/^[[:space:]]*$/d' > "$notes"
+          if [[ ! -s "$notes" ]]; then
+            echo '无更新内容' > "$notes"
+          fi
+          gh release create "$RELEASE_TAG" "dist/codex-blender-mcp-bridge-$RELEASE_TAG.zip" \
+            --verify-tag --title "$RELEASE_TAG" --notes-file "$notes"

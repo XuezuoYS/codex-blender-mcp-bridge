@@ -1,5 +1,7 @@
 # Blender Bridge for Codex
 
+[![发布检查](https://github.com/XuezuoYS/codex-blender-mcp-bridge/actions/workflows/publish.yml/badge.svg?branch=release)](https://github.com/XuezuoYS/codex-blender-mcp-bridge/actions/workflows/publish.yml) · [下载已发布版本](https://github.com/XuezuoYS/codex-blender-mcp-bridge/releases)
+
 这是 [dsh-blender-mcp-bridge](https://github.com/XuezuoYS/dsh-blender-mcp-bridge) 0.1.6 的本地 Codex 移植版。Codex 通过标准输入输出启动 Node.js，再通过本机 TCP 连接 Blender Lab 的 MCP 扩展。建模脚本在 Blender 内运行，日常操作不需要单独启动服务。
 
 ## 安装
@@ -81,6 +83,17 @@ npm run settings
 
 只运行可信 Python。静态检查、运行时防护和 `readOnly` 都不能隔离任意代码。`readOnly` 跳过自动快照，场景变化检测有遗漏风险。请优先用固定查询。不要把 Blender 端口暴露到公网。
 
+### 安装指定版本
+
+在 [GitHub Releases](https://github.com/XuezuoYS/codex-blender-mcp-bridge/releases) 下载 `codex-blender-mcp-bridge-v四段版本号.zip`，解压到长期保留的目录。选择包含 `.agents` 和 `plugins` 的那一层，打开终端执行以下命令。
+
+```powershell
+codex plugin marketplace add .
+codex plugin add codex-blender-mcp-bridge@blender-local
+```
+
+这个 ZIP 使用 `blender-local` 市场。升级时请把新版解压到同一目录，再执行第二条命令。若之前使用 GitHub 市场版，请先停用旧版，避免加载两份工具。
+
 ### 本地开发
 
 Codex 通过 `.agents/plugins/marketplace.json` 找到仓库根目录的插件。发布时请包含这份清单，`.agents/` 下的其他文件继续忽略。开发机的工作区可能有未提交文件，本地安装请用下面的精简构建。
@@ -95,5 +108,9 @@ codex plugin list --marketplace blender-local --json
 保留 `dist/blender-local`，它是本地市场的来源。更新时按项目规则递增 `plugin.json` 的第四段，重新构建并执行 `codex plugin add codex-blender-mcp-bridge@blender-local`。新对话中选择 Blender Bridge 试用。
 
 运行 `npm run check:install` 可在临时 Codex 配置中验证安装。若 Blender 已关闭，可运行 `npm run check:install -- --offline` 同时检查断开提示。验证脚本读取 Git 文件清单，使用工作区中的文件内容，不修改日常配置。
+
+## 检查和发布
+
+在 GitHub Actions 中选择 [Publish Codex plugin](https://github.com/XuezuoYS/codex-blender-mcp-bridge/actions/workflows/publish.yml)，点击 **Run workflow** 可以只运行检查并下载测试包。正式发布沿用上游的 `release` 分支和标签流程，详见[发布说明](docs/publishing.md)。
 
 [迁移预研](docs/migrationResearch.md) · [测试记录](docs/validation.md) · [MIT 许可](LICENSE) · [来源说明](NOTICE)

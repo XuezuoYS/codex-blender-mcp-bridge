@@ -10,8 +10,13 @@ import { HELPER_ENV_PATH } from '../lib/helperEnvRoutes.js'
 const { settings, helpers } = createPanelHandlers(createRuntime(), { http: true })
 const token = randomUUID()
 const html = pageHeader + scripts.map(src => '<script src="/'+src+'"></script>').join('')
+function getPort() {
+  const address = server.address()
+  if (!address || typeof address === 'string') throw Error('Settings server is not listening')
+  return address.port
+}
 const server = createServer(async (req, res) => {
-  const origin = 'http://127.0.0.1:' + server.address().port
+  const origin = 'http://127.0.0.1:' + getPort()
   res.setHeader('Cache-Control', 'no-store')
   res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'")
   res.setHeader('Referrer-Policy','no-referrer')
@@ -41,9 +46,10 @@ const server = createServer(async (req, res) => {
     }
     const post = req.method === 'POST'
     const response = await actions[Number(post)](new Request(url, {
-      method: req.method, headers: req.headers, body: post ? Buffer.concat(chunks) : undefined,
+      method: req.method, headers: { 'content-type': req.headers['content-type'] ?? '' }, body: post ? Buffer.concat(chunks) : undefined,
     }))
+    if (!(response instanceof Response)) return reject(500)
     res.writeHead(response.status, Object.fromEntries(response.headers)).end(await response.text())
   } catch (error) { console.error(error.message); reject(500) }
 })
-server.listen(0, '127.0.0.1', () => console.log('http://127.0.0.1:' + server.address().port + '/' + token))
+server.listen(0, '127.0.0.1', () => console.log('http://127.0.0.1:' + getPort() + '/' + token))

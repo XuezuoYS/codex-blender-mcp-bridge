@@ -9,6 +9,7 @@ import market from '../.agents/plugins/marketplace.json' with { type: 'json' }
 
 const root = path.resolve(import.meta.dirname, '..')
 const temp = await mkdtemp(path.join(tmpdir(), 'bridgeInstall-'))
+const archive = process.argv.includes('--archive')
 const repo = path.join(temp, 'clean repo')
 const home = path.join(temp, 'home')
 const env = { ...process.env, CODEX_HOME: home }
@@ -18,20 +19,29 @@ const run = (command, args, cwd) => execFileSync(command, args, {
 
 try {
   await mkdir(home)
-  const files = run('git', ['ls-files', '-z'], root).split('\0').filter(Boolean)
-  // Include new runtime modules under development without copying unrelated local files.
-  const modules = run('git', ['ls-files', '-z', '--others', '--exclude-standard', '--', 'lib/*.js', 'scripts/*.js'], root)
-    .split('\0').filter(Boolean)
   const catalog = '.agents/plugins/marketplace.json'
-  assert.equal(run('git', ['ls-files', '--cached', '--others', '--exclude-standard', '--', '.agents/'], root).trim(), catalog)
-  for (const file of new Set([...files, ...modules, catalog])) {
-    const dest = path.join(repo, file)
-    await mkdir(path.dirname(dest), { recursive: true })
-    await copyFile(path.join(root, file), dest)
+  if (archive) {
+    const zip = path.join(root, 'dist', manifest.name + '-v' + manifest.version + '.zip')
+    run('python', ['-m', 'zipfile', '-e', zip, repo], root)
+  } else {
+    const files = run('git', ['ls-files', '-z'], root).split('\0').filter(Boolean)
+    // Include new runtime modules under development without copying unrelated local files.
+    const modules = run('git', ['ls-files', '-z', '--others', '--exclude-standard', '--', 'lib/*.js', 'scripts/*.js'], root)
+      .split('\0').filter(Boolean)
+    assert.equal(run('git', ['ls-files', '--cached', '--others', '--exclude-standard', '--', '.agents/'], root).trim(), catalog)
+    for (const file of new Set([...files, ...modules, catalog])) {
+      const dest = path.join(repo, file)
+      await mkdir(path.dirname(dest), { recursive: true })
+      await copyFile(path.join(root, file), dest)
+    }
   }
+  const marketName = archive ? 'blender-local' : market.name
+  const index = JSON.parse(await readFile(path.join(repo, catalog), 'utf8'))
+  assert.equal(index.name, marketName)
+  assert.equal(index.plugins[0].name, manifest.name)
   run('codex', ['plugin', 'marketplace', 'add', '.'], repo)
-  run('codex', ['plugin', 'add', manifest.name + '@' + market.name], repo)
-  const installed = path.join(home, 'plugins', 'cache', market.name, manifest.name, manifest.version)
+  run('codex', ['plugin', 'add', manifest.name + '@' + marketName], repo)
+  const installed = path.join(home, 'plugins', 'cache', marketName, manifest.name, manifest.version)
   const config = JSON.parse(await readFile(path.join(installed, 'mcp.json'), 'utf8'))
   const { command, args } = config.mcpServers.blender
   assert.equal(command, 'node')
