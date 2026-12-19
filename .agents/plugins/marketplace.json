@@ -1,0 +1,12 @@
+{
+  "name": "blender-bridge",
+  "interface": { "displayName": "Blender Bridge" },
+  "plugins": [
+    {
+      "name": "codex-blender-mcp-bridge",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

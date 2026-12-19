@@ -1,6 +1,7 @@
 import { cp, mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import manifest from '../plugin.json' with { type: 'json' }
+import marketplace from '../.agents/plugins/marketplace.json' with { type: 'json' }
 
 const root = path.resolve(import.meta.dirname, '..')
 const market = path.join(root, 'dist', 'blender-local')
@@ -21,7 +22,6 @@ await writeFile(path.join(plugin, 'package.json'), JSON.stringify({
 }))
 await writeFile(path.join(index, 'marketplace.json'), JSON.stringify({
   name: 'blender-local', interface: { displayName: 'Blender Local' },
-  plugins: [{ name: manifest.name, source: { source: 'local', path: './plugins/' + manifest.name },
-    policy: { installation: 'AVAILABLE', authentication: 'ON_INSTALL' }, category: 'Productivity' }],
+  plugins: [{ ...marketplace.plugins[0], source: { source: 'local', path: './plugins/' + manifest.name } }],
 }, null, 2))
 console.log(market)

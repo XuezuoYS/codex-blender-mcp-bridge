@@ -7,6 +7,7 @@
     "build": "node scripts/buildMarketplace.js",
     "start": "node server.js",
     "test": "node --test",
+    "check:install": "node diagnostics/checkInstall.js",
     "settings": "node scripts/settings.js",
     "setup:helpers": "node scripts/setupAnalysis.js",
     "probe": "node diagnostics/probePreflight.js"

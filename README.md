@@ -6,7 +6,24 @@
 
 准备 Node.js 24 和 Blender 5.1 或更高版本。实测环境为 Windows、Node.js 24.22.1、Blender 5.3.0 和 Blender Lab MCP 1.0.3。在 Blender 里启用 [MCP 扩展](https://www.blender.org/lab/mcp-server/)，打开目标工程，启动监听。默认地址为 `127.0.0.1:9876`。
 
-在仓库根目录执行一次以下命令。运行插件无需安装 npm 依赖。
+### 从 GitHub 安装
+
+1. 在 Codex 中打开「插件 → 添加 → 添加插件市场」。
+2. 粘贴本仓库的 HTTPS 地址，例如 `https://github.com/XuezuoYS/codex-blender-mcp-bridge`。如果使用分叉仓库，请换成对应地址。
+3. 在 **Blender Bridge** 市场中安装同名插件，开启新对话。若已安装本地开发版，请先停用旧版，避免重复加载。
+
+安装时可以关闭 Blender。第一次使用前，请确认 Codex 能找到 Git 和 Node.js 24，并在 Blender 中启动 MCP 监听。无需手动下载源码、运行构建或安装 npm 依赖。
+
+也可以在终端执行以下命令，仓库地址按实际发布位置替换。
+
+```powershell
+codex plugin marketplace add https://github.com/XuezuoYS/codex-blender-mcp-bridge
+codex plugin add codex-blender-mcp-bridge@blender-bridge
+```
+
+### 本地开发
+
+Codex 通过 `.agents/plugins/marketplace.json` 找到仓库根目录的插件。发布时请包含这份清单，`.agents/` 下的其他文件继续忽略。开发机的工作区可能有未提交文件，本地安装请用下面的精简构建。
 
 ```powershell
 npm run build
@@ -16,6 +33,10 @@ codex plugin list --marketplace blender-local --json
 ```
 
 保留 `dist/blender-local`，它是本地市场的来源。更新时按项目规则递增 `plugin.json` 的第四段，重新构建并执行 `codex plugin add codex-blender-mcp-bridge@blender-local`。新对话中选择 Blender Bridge 试用。
+
+运行 `npm run check:install` 可在临时 Codex 配置中验证安装。若 Blender 已关闭，可运行 `npm run check:install -- --offline` 同时检查断开提示。验证脚本读取 Git 文件清单，使用工作区中的文件内容，不修改日常配置。
+
+## 首次使用
 
 > 检查当前 Blender 的场景、相机和灯光，告诉我接下来会修改哪些物体，暂时不要写入。
 

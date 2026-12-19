@@ -1,4 +1,9 @@
-.agents/
+# Codex 从仓库安装插件时需要读取根目录下的市场清单。
+# 只放行通往清单的目录和清单本身，其他 Agent 工作文件和归档仍忽略。
+**/.agents/*
+!/.agents/plugins/
+/.agents/plugins/*
+!/.agents/plugins/marketplace.json
 node_modules/
 __pycache__/
 *.pyc
