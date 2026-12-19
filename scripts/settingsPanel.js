@@ -1,3 +1,4 @@
+const panelRequest = window.bridgePanelRequest ?? window.fetch.bind(window)
 const React = window.preactCompat
 const h = React.createElement
 
@@ -1046,7 +1047,7 @@ function createRemoteSettingsForm() {
 
   const refresh = async () => {
     try {
-      const response = await fetch(SETTINGS_ENDPOINT, { credentials: 'same-origin', cache: 'no-store' })
+      const response = await panelRequest(SETTINGS_ENDPOINT, { credentials: 'same-origin', cache: 'no-store' })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const body = await response.json()
       if (!applyBody(body)) throw new Error('invalid settings response')
@@ -1073,7 +1074,7 @@ function createRemoteSettingsForm() {
       }
     },
     mutate: async (ops, expectedRevision) => {
-      const response = await fetch(SETTINGS_ENDPOINT, {
+      const response = await panelRequest(SETTINGS_ENDPOINT, {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'content-type': 'application/json' },
@@ -1113,7 +1114,7 @@ function useHelperEnvStatus() {
 
   const load = React.useCallback(async (refresh) => {
     try {
-      const response = await fetch(`${ENV_ENDPOINT}${refresh ? '?refresh=1' : ''}`, {
+      const response = await panelRequest(`${ENV_ENDPOINT}${refresh ? '?refresh=1' : ''}`, {
         credentials: 'same-origin',
         cache: 'no-store',
       })
@@ -1150,7 +1151,7 @@ function useHelperEnvStatus() {
       setBusy(true)
       setError('')
       try {
-        const response = await fetch(ENV_ENDPOINT, {
+        const response = await panelRequest(ENV_ENDPOINT, {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'content-type': 'application/json' },

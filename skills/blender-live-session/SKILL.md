@@ -1,6 +1,6 @@
 ---
 name: blender-live-session
-description: Inspect, model, animate, render or analyze assets in the user's running Blender session through Blender Bridge. Use for live Blender editing and visual validation.
+description: Inspect, model, animate, render or analyze assets in the user's running Blender session through Blender Bridge. Use for live Blender editing, visual validation, and opening Blender Bridge settings.
 ---
 
 <!--
@@ -15,6 +15,8 @@ This is a self-curated adaptation, not an official subset.
 -->
 
 # Blender Live Session
+
+For Blender Bridge settings (打开 Blender Bridge 设置), call `blender_mcp_settings` with no arguments. This works offline. Skip scene inspection. Leave edits and environment installation to the interactive panel. Never invoke `blender_mcp_settings_action` directly. If the UI is unavailable, offer the standalone page via `npm run settings` in the plugin directory.
 
 Work inside the user's **currently open Blender session** through the
 `blender_mcp_*` tools. The session may contain unsaved work: never save the

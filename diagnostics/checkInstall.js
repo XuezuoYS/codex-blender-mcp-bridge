@@ -19,10 +19,12 @@ const run = (command, args, cwd) => execFileSync(command, args, {
 try {
   await mkdir(home)
   const files = run('git', ['ls-files', '-z'], root).split('\0').filter(Boolean)
-  // Also check the new catalog before its first commit.
+  // Include new runtime modules under development without copying unrelated local files.
+  const modules = run('git', ['ls-files', '-z', '--others', '--exclude-standard', '--', 'lib/*.js', 'scripts/*.js'], root)
+    .split('\0').filter(Boolean)
   const catalog = '.agents/plugins/marketplace.json'
   assert.equal(run('git', ['ls-files', '--cached', '--others', '--exclude-standard', '--', '.agents/'], root).trim(), catalog)
-  for (const file of new Set([...files, catalog])) {
+  for (const file of new Set([...files, ...modules, catalog])) {
     const dest = path.join(repo, file)
     await mkdir(path.dirname(dest), { recursive: true })
     await copyFile(path.join(root, file), dest)
@@ -38,9 +40,13 @@ try {
   const client = startClient(env, path.join(installed, 'server.js'))
   try {
     assert.equal((await client.initialize()).serverInfo.version, manifest.version)
-    assert.equal((await client.request('tools/list')).tools.length, 9)
+    const { tools } = await client.request('tools/list')
+    assert.equal(tools.length, 11)
+    const uri = tools.find(tool => tool.name === 'blender_mcp_settings')._meta.ui.resourceUri
+    const { contents } = await client.request('resources/read', { uri })
+    assert.match(contents[0].text, /ui\/initialize/)
     assert.equal((await client.call('helpers')).structuredContent.helpers.length, 23)
-    console.log(manifest.version, 'installed with 9 tools and 23 helpers')
+    console.log(manifest.version, 'installed with 9 Blender tools, settings panel and 23 helpers')
     if (process.argv.includes('--offline')) {
       const status = await client.call('status')
       console.log(status.content[0].text.slice(0, 250))

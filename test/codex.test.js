@@ -15,14 +15,14 @@ async function temporaryHome(t) {
   return dir
 }
 
-test('Codex package exposes all nine MCP tools over stdio without Blender', async t => {
+test('Codex package exposes Blender and settings tools over stdio without Blender', async t => {
   const client = startClient({ ...process.env, CODEX_HOME: await temporaryHome(t) })
   try {
     const info = await client.initialize()
     assert.equal(info.serverInfo.version, manifest.version)
     assert.match(manifest.version, /^\d+\.\d+\.\d+\.\d+$/)
     const { tools } = await client.request('tools/list')
-    assert.equal(new Set(tools.map(item => item.name)).size, 9)
+    assert.equal(new Set(tools.map(item => item.name)).size, 11)
     const exec = tools.find(item => item.name === 'blender_mcp_exec')
     assert.deepEqual(exec.inputSchema.required, ['task'])
     assert.equal(exec.annotations.readOnlyHint, false)
@@ -79,4 +79,29 @@ test('malformed settings are rejected', () => {
   for (const input of [{port:70000},{port:null},{maxConcurrentSends:21},{guard:false},{snapshot:{on:'sometimes'}},{helper:{timeoutMs:1}}]) {
     assert.throws(() => Config(input))
   }
+})
+
+test('settings panel opens offline and protects saves from stale revisions and missing tokens', async t => {
+  const client = startClient({ ...process.env, CODEX_HOME: await temporaryHome(t) })
+  t.after(() => client.close())
+  assert.ok((await client.initialize()).capabilities.resources)
+  const { tools } = await client.request('tools/list')
+  const uri = tools.find(tool => tool.name === 'blender_mcp_settings')._meta.ui.resourceUri
+  assert.deepEqual(tools.find(tool => tool.name === 'blender_mcp_settings_action')._meta.ui.visibility, ['app'])
+  assert.equal((await client.request('resources/list')).resources[0].uri, uri)
+  const { contents } = await client.request('resources/read', { uri })
+  const { _meta, content } = await client.call('settings')
+  const token = _meta.panelToken
+  assert.ok(token && !JSON.stringify(content).includes(token) && !contents[0].text.includes(token))
+  assert.match(contents[0].text, /ui\/notifications\/tool-result/)
+  assert.equal((await client.call('settings_action', { operation: 'read' })).isError, true)
+  const call = (operation, body) => client.call('settings_action', { operation, token, body })
+  const read = async () => JSON.parse((await call('read'))._meta.body)
+  assert.equal((await call('environment'))._meta.status, 200)
+  const snapshot = await read()
+  const body = JSON.stringify({ expectedRevision: snapshot.revision, ops: [{ op: 'set', path: ['port'], value: 12345 }] })
+  assert.equal((await call('save', body))._meta.status, 200)
+  assert.equal((await read()).value.port, 12345)
+  assert.equal((await call('save', body))._meta.status, 409)
+  assert.equal((await call('save', '{}'))._meta.status, 400)
 })

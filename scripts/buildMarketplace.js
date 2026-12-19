@@ -11,7 +11,7 @@ await mkdir(index, { recursive: true })
 await mkdir(plugin, { recursive: true })
 const files = ['plugin.json','mcp.json','server.js','icon.svg','lib','vendor','skills','helpers',
   'LICENSE','NOTICE','requirements-analysis.lock.txt','requirements-analysis.txt',
-  'scripts/setupAnalysis.js','scripts/settings.js','scripts/settingsPanel.js']
+  'scripts/setupAnalysis.js','scripts/settings.js','scripts/settingsPanel.js','scripts/settingsApp.js']
 for (const file of files) {
   await cp(path.join(root, file), path.join(plugin, file), {
     recursive: true, filter: source => !['__pycache__','.git'].includes(path.basename(source)),

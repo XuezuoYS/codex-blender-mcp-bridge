@@ -21,25 +21,6 @@ codex plugin marketplace add https://github.com/XuezuoYS/codex-blender-mcp-bridg
 codex plugin add codex-blender-mcp-bridge@blender-bridge
 ```
 
-### 本地开发
-
-Codex 通过 `.agents/plugins/marketplace.json` 找到仓库根目录的插件。发布时请包含这份清单，`.agents/` 下的其他文件继续忽略。开发机的工作区可能有未提交文件，本地安装请用下面的精简构建。
-
-```powershell
-npm run build
-codex plugin marketplace add ./dist/blender-local
-codex plugin add codex-blender-mcp-bridge@blender-local
-codex plugin list --marketplace blender-local --json
-```
-
-保留 `dist/blender-local`，它是本地市场的来源。更新时按项目规则递增 `plugin.json` 的第四段，重新构建并执行 `codex plugin add codex-blender-mcp-bridge@blender-local`。新对话中选择 Blender Bridge 试用。
-
-运行 `npm run check:install` 可在临时 Codex 配置中验证安装。若 Blender 已关闭，可运行 `npm run check:install -- --offline` 同时检查断开提示。验证脚本读取 Git 文件清单，使用工作区中的文件内容，不修改日常配置。
-
-## 首次使用
-
-> 检查当前 Blender 的场景、相机和灯光，告诉我接下来会修改哪些物体，暂时不要写入。
-
 ## 怎么协作
 
 每轮先用 `blender_mcp_status` 确认工程，再用 `blender_mcp_inspect` 检查目标。一次成功的 status 开始一个新的快照周期。保持任务名一致，便于找到脚本和历史产物。
@@ -53,9 +34,37 @@ codex plugin list --marketplace blender-local --json
 | `render`、`render_status` | 渲染 PNG 并恢复原设置。长任务用 `background: true`，按返回的任务名和 jobId 查询，避免重复渲染。 |
 | `helpers`、`helper` | 查看和运行辅助脚本。默认列出 23 个，另有 3 个维护工具可在设置页开启。 |
 
-## 文件和设置
+## 打开 Blender Bridge 设置
 
-- 在项目根目录运行 `npm run settings`，打开终端打印的本机地址。保存后服务会重新读取配置。用完按 Ctrl+C 关闭。此页面独立于 Codex 设置界面。
+安装或更新到 `0.1.6.6` 后，开启新对话，选择 Blender Bridge，点击快捷提示或直接输入：
+
+> 打开 Blender Bridge 设置
+
+支持 MCP Apps 的客户端可在对话中显示设置面板。打开和保存设置都无需启动 Blender。面板不在 Codex 的系统设置侧栏里。
+
+| 分组 | 可以调整的内容 |
+|---|---|
+| 连接与超时 | Blender 的监听地址、端口、并发数和等待时间。连接失败时，先核对两端端口是否一致。 |
+| 快照与撤销 | 自动快照的触发条件、间隔和保留份数。 |
+| 安全与审计 | Python 操作保护和审计记录。建议保留默认保护。 |
+| 任务目录 | 选择跟随工程或工作区，也可以指定绝对路径。 |
+| Python 辅助环境 | 查看依赖状态、安装或重建环境。首次安装前建议启动 Blender 并开启 MCP 监听。 |
+| 高级与辅助分析 | 点击「展开高级设置」调整辅助脚本超时、输出长度和维护工具开关。 |
+
+修改后点击底部的「保存设置」，新配置会用于后续调用。「恢复默认」只修改表单，保存后才生效。若提示配置已在别处更新，请重新载入后再修改，避免覆盖其他窗口的改动。
+
+### 没看到面板时
+
+若客户端只显示文字，或旧对话中的面板已失效，请在新对话中重新打开。也可以在插件安装目录或源码根目录运行以下命令。
+
+```powershell
+npm run settings
+```
+
+市场安装的用户可让 Codex 帮忙定位插件目录并运行命令。打开终端打印的完整本机链接，使用期间保持终端运行，用完按 Ctrl+C 关闭。链接每次启动都会变化，请勿转发。两种入口共用同一份配置，请使用相同的 `CODEX_HOME`。
+
+## 文件位置
+
 - 配置保存在 `$CODEX_HOME/codex-blender-mcp-bridge`，未指定时使用用户目录下的 `.codex`。连接、快照、安全、任务和辅助环境各有一份 JSON 文件。
 - 已保存的工程默认在旁边建立 `.codex-blender-任务名` 目录。未保存时使用 `CODEX_BLENDER_WORKSPACE`，未设置时使用插件数据目录。可在设置页指定绝对路径。目录内包含快照、截图、渲染文件和 `audit.jsonl`，默认不保存脚本正文。
 - 需要图像分析时运行 `npm run setup:helpers`。它用 Blender 自带 Python 创建独立虚拟环境。建模、截图和渲染不需要这一步。
@@ -71,5 +80,20 @@ codex plugin list --marketplace blender-local --json
 同一配置目录、同一端口的桥接进程共用写锁。进程异常退出后如果一直提示忙，请核对锁文件中的进程号，确认相关进程已退出且 Blender 空闲后再清理该锁。写锁无法阻止人工编辑。插件在执行前核对进程、工程和场景，依赖选区的脚本也应自行核对目标。
 
 只运行可信 Python。静态检查、运行时防护和 `readOnly` 都不能隔离任意代码。`readOnly` 跳过自动快照，场景变化检测有遗漏风险。请优先用固定查询。不要把 Blender 端口暴露到公网。
+
+### 本地开发
+
+Codex 通过 `.agents/plugins/marketplace.json` 找到仓库根目录的插件。发布时请包含这份清单，`.agents/` 下的其他文件继续忽略。开发机的工作区可能有未提交文件，本地安装请用下面的精简构建。
+
+```powershell
+npm run build
+codex plugin marketplace add ./dist/blender-local
+codex plugin add codex-blender-mcp-bridge@blender-local
+codex plugin list --marketplace blender-local --json
+```
+
+保留 `dist/blender-local`，它是本地市场的来源。更新时按项目规则递增 `plugin.json` 的第四段，重新构建并执行 `codex plugin add codex-blender-mcp-bridge@blender-local`。新对话中选择 Blender Bridge 试用。
+
+运行 `npm run check:install` 可在临时 Codex 配置中验证安装。若 Blender 已关闭，可运行 `npm run check:install -- --offline` 同时检查断开提示。验证脚本读取 Git 文件清单，使用工作区中的文件内容，不修改日常配置。
 
 [迁移预研](docs/migrationResearch.md) · [测试记录](docs/validation.md) · [MIT 许可](LICENSE) · [来源说明](NOTICE)
