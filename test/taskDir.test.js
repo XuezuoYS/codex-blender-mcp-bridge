@@ -159,6 +159,11 @@ test('isInsideTask resolves a directory link before deciding', async (t) => {
     return
   }
   assert.equal(isInsideTask(path.join(taskDir, 'link', 'x.txt'), taskDir), false)
+  assert.equal(isInsideTask('link/missing/deep/file.json', taskDir), false)
+  const alias = path.join(root, 'alias')
+  await symlink(taskDir, alias, 'junction')
+  assert.equal(isInsideTask('outputs/new/file.json', alias), true)
+  assert.equal(isInsideTask('link/missing/file.json', alias), false)
 })
 
 test('isInsideTask stops at the directory boundary', () => {
